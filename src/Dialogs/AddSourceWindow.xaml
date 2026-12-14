@@ -1,0 +1,46 @@
+<Window x:Class="HenanLiveTV.Dialogs.AddSourceWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="添加网址源"
+        Width="560" Height="340"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        FontFamily="{StaticResource AppFont}">
+    <Border Background="{StaticResource BgElev}" BorderBrush="{StaticResource Divider}"
+            BorderThickness="1" CornerRadius="8">
+        <Grid Margin="26,22,26,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" MouseLeftButtonDown="Header_MouseLeftButtonDown" Background="Transparent">
+                <TextBlock Text="添加网址源" Style="{StaticResource SectionText}" VerticalAlignment="Center" />
+                <Button Content="✕" Style="{StaticResource IconButton}" HorizontalAlignment="Right"
+                        Click="Cancel_Click" />
+            </Grid>
+
+            <StackPanel Grid.Row="1" Margin="0,18,0,0">
+                <TextBlock Text="名称（可选）" Style="{StaticResource DimText}" Margin="0,0,0,6" />
+                <TextBox x:Name="EdtName" Style="{StaticResource FieldBox}" Height="36" />
+            </StackPanel>
+
+            <StackPanel Grid.Row="2" Margin="0,14,0,0">
+                <TextBlock Text="直播源地址（m3u / txt）" Style="{StaticResource DimText}" Margin="0,0,0,6" />
+                <TextBox x:Name="EdtUrl" Style="{StaticResource FieldBox}" Height="36" />
+            </StackPanel>
+
+            <TextBlock Grid.Row="3" Margin="0,12,0,0" TextWrapping="Wrap" Style="{StaticResource DimText}"
+                       Text="支持 http(s) 链接，以及 M3U、TXT 格式的频道列表。添加后会立即尝试加载。" />
+
+            <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                <Button Content="取消" Style="{StaticResource GhostButton}" Click="Cancel_Click" MinWidth="80" />
+                <Button Content="添加" Style="{StaticResource ActionButton}" Click="Add_Click"
+                        MinWidth="88" Margin="10,0,0,0" IsDefault="True" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

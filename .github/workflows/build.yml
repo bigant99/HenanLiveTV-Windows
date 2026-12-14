@@ -1,0 +1,73 @@
+name: Build Windows App
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Restore
+        run: dotnet restore src/HenanLiveTV.Windows.csproj
+
+      - name: Publish (self-contained win-x64)
+        run: dotnet publish src/HenanLiveTV.Windows.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:DebugType=none -o dist
+
+      - name: Verify libvlc
+        run: |
+          if (-not (Test-Path "dist\libvlc\win-x64\libvlc.dll")) {
+            throw "libvlc\win-x64\libvlc.dll missing in publish output"
+          }
+          if (-not (Test-Path "dist\assets\henan_telecom.m3u")) {
+            throw "built-in source asset missing in publish output"
+          }
+
+      - name: Trim unused VLC architectures
+        run: |
+          Remove-Item dist\libvlc\win-arm64 -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item dist\libvlc\win-x86 -Recurse -Force -ErrorAction SilentlyContinue
+          Get-ChildItem dist -Filter *.pdb -Recurse | Remove-Item -Force -ErrorAction SilentlyContinue
+
+      - name: Read version
+        id: ver
+        run: |
+          $m = Select-String -Path src\HenanLiveTV.Windows.csproj -Pattern '<Version>([\d.]+)</Version>' | Select-Object -First 1
+          $v = $m.Matches[0].Groups[1].Value
+          "version=$v" >> $env:GITHUB_OUTPUT
+          echo "version: $v"
+
+      - name: Package zip
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          Compress-Archive -Path dist\* -DestinationPath "HenanLiveTV-Windows-$v-win-x64.zip" -CompressionLevel Optimal
+          $h = (Get-FileHash "HenanLiveTV-Windows-$v-win-x64.zip" -Algorithm SHA256).Hash.ToLower()
+          $h | Out-File -Encoding ascii "HenanLiveTV-Windows-$v-win-x64.zip.sha256"
+          echo "sha256=$h" >> $env:GITHUB_ENV
+          Get-Item "HenanLiveTV-Windows-$v-win-x64.zip" | Select-Object Name,Length
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: henan-livetv-windows
+          path: HenanLiveTV-Windows-*-win-x64.zip
+          retention-days: 30
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            HenanLiveTV-Windows-*-win-x64.zip
+            HenanLiveTV-Windows-*-win-x64.zip.sha256
