@@ -19,6 +19,7 @@ public sealed class SourceDef
         SourceStore.KindAsset => "内置",
         SourceStore.KindUrl => "网址",
         SourceStore.KindText => "文件",
+        SourceStore.KindFile => "在线",
         _ => Kind
     };
 }
@@ -47,6 +48,7 @@ public sealed class SourceStore
     public const string KindAsset = "asset";
     public const string KindUrl = "url";
     public const string KindText = "text";
+    public const string KindFile = "file";
 
     private readonly object _gate = new();
     private readonly JsonSerializerOptions _options = new()
@@ -208,8 +210,23 @@ public sealed class SourceStore
         lock (_gate)
         {
             EnsureLoaded();
+            var target = _file.UserSources.FirstOrDefault(s => s.Id == id);
             _file.UserSources.RemoveAll(s => s.Id == id);
             SaveLocked();
+
+            // 在线源删除时顺带清理本地文件，避免残留
+            if (target != null && target.Kind == KindFile && !string.IsNullOrWhiteSpace(target.Location))
+            {
+                try
+                               {
+                    var path = OnlineSource.LocalPathOf(target.Location);
+                    if (File.Exists(path)) File.Delete(path);
+                }
+                catch (Exception ex)
+                {
+                    Logger.Warn("删除在线源文件失败：" + ex.Message);
+                }
+            }
         }
     }
 
@@ -223,6 +240,39 @@ public sealed class SourceStore
             item.Name = string.IsNullOrWhiteSpace(name) ? "自定义源" : name.Trim();
             SaveLocked();
             return true;
+        }
+    }
+
+    /// <summary>
+    /// 新增或更新一个在线源（下载后保存在数据目录）。已存在时保留开关状态。
+    /// </summary>
+    public SourceDef UpsertFileSource(string id, string name, string fileName)
+    {
+        lock (_gate)
+        {
+            EnsureLoaded();
+            var index = _file.UserSources.FindIndex(s => s.Id == id);
+            if (index >= 0)
+            {
+                var old = _file.UserSources[index];
+                old.Name = string.IsNullOrWhiteSpace(name) ? old.Name : name.Trim();
+                old.Kind = KindFile;
+                old.Location = fileName;
+                SaveLocked();
+                return Clone(old);
+            }
+
+            var def = new SourceDef
+            {
+                Id = id,
+                Name = string.IsNullOrWhiteSpace(name) ? "在线源" : name.Trim(),
+                Kind = KindFile,
+                Location = fileName,
+                Enabled = true
+            };
+            _file.UserSources.Add(def);
+            SaveLocked();
+            return Clone(def);
         }
     }
 
@@ -257,6 +307,8 @@ public sealed class SourceStore
             {
                 KindAsset => await File.ReadAllBytesAsync(def.Location, cancellationToken).ConfigureAwait(false),
                 KindText => Encoding.UTF8.GetBytes(def.Location),
+                KindFile => await File.ReadAllBytesAsync(OnlineSource.LocalPathOf(def.Location), cancellationToken)
+                    .ConfigureAwait(false),
                 _ => await NetClient.FetchBytesAsync(def.Location, userAgent, 10000, cancellationToken)
                     .ConfigureAwait(false)
             };

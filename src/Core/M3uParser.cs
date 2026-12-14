@@ -111,12 +111,26 @@ public static class M3uParser
 
             var activeGroup = pendingGroup ?? sectionGroup ?? defaultGroup;
 
-            // 一行多线路：台名|地址1|地址2
+            // 一行多线路：台名|地址1|地址2，也兼容 台名,地址1|地址2
             if (!LooksLikeUrl(line) && line.Contains('|'))
             {
-                var parts = line.Split('|').Select(p => p.Trim()).ToList();
-                var name = parts.Count > 0 ? parts[0] : "";
-                var urls = parts.Skip(1)
+                string name;
+                IEnumerable<string> urlParts;
+                var sep = FindSeparator(line);
+                if (sep != null)
+                {
+                    // 形如「台名,地址1|地址2」：逗号左侧是台名，右侧按竖线再拆
+                    name = line[..sep.Value].Trim().Replace('\u3000', ' ');
+                    urlParts = line[(sep.Value + 1)..].Split('|');
+                }
+                else
+                {
+                    var parts = line.Split('|');
+                    name = parts.Length > 0 ? parts[0] : "";
+                    urlParts = parts.Skip(1);
+                }
+
+                var urls = urlParts.Select(u => u.Trim())
                     .Where(LooksLikeUrl)
                     .Select(NormalizeUrl)
                     .Where(IsSupportedUrl)

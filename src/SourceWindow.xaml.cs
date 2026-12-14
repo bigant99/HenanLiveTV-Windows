@@ -115,6 +115,17 @@ public partial class SourceWindow : Window
         await RefreshAsync();
     }
 
+    private void OnlineSources_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new OnlineSourcesWindow(_store) { Owner = this };
+        window.ShowDialog();
+        if (window.Updated)
+        {
+            Render();
+            _ = RefreshAsync();
+        }
+    }
+
     private async void Toggle_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement element || element.DataContext is not SourceItem item) return;

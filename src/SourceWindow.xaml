@@ -30,6 +30,8 @@
 
         <WrapPanel Grid.Row="1" Margin="26,6,26,10">
             <Button Content="重新加载" Style="{StaticResource ActionButton}" Click="Reload_Click" />
+            <Button Content="在线更新源" Style="{StaticResource ActionButton}" Margin="8,0,0,0"
+                    Click="OnlineSources_Click" />
             <Button Content="添加网址源" Style="{StaticResource ActionButton}" Margin="8,0,0,0"
                     Click="AddUrl_Click" />
             <Button Content="导入本地文件" Style="{StaticResource ActionButton}" Margin="8,0,0,0"
