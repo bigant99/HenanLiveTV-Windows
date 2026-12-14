@@ -53,7 +53,8 @@ public static class UpdateService
             {
                 var bytes = await NetClient.FetchBytesAsync(mirror, userAgent, 6000, cancellationToken)
                     .ConfigureAwait(false);
-                using var doc = JsonDocument.Parse(bytes);
+                var text = Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF');
+                using var doc = JsonDocument.Parse(text);
                 var root = doc.RootElement;
                 var version = ReadString(root, "version") ?? ReadString(root, "versionName");
                 if (string.IsNullOrWhiteSpace(version) || !Version.TryParse(NormalizeVersion(version), out _))
